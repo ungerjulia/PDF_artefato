@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor PDF para P&B</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        .upload-zone {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+        }
+
+        .upload-zone:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .upload-zone.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .upload-hint {
+            font-size: 14px;
+            color: #666;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .options {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .options.visible {
+            display: block;
+        }
+
+        .option-group {
+            margin-bottom: 15px;
+        }
+
+        .option-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .slider-value {
+            text-align: center;
+            color: #667eea;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .preview-container {
+            display: none;
+            margin: 20px 0;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 10px;
+            background: #f9f9f9;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .preview-page {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            background: white;
+        }
+
+        .preview-page canvas {
+            width: 100%;
+            display: block;
+        }
+
+        .preview-label {
+            padding: 5px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            background: #f5f5f5;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .file-info {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .file-info.visible {
+            display: block;
+        }
+
+        .file-info p {
+            margin: 5px 0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 Conversor PDF para P&B</h1>
+        <p class="subtitle">Converta seus PDFs coloridos para preto e branco</p>
+
+        <div class="upload-zone" id="uploadZone">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Clique ou arraste seu PDF aqui</div>
+            <div class="upload-hint">Arquivos PDF até 50MB</div>
+            <input type="file" id="fileInput" accept="application/pdf">
+        </div>
+
+        <div class="file-info" id="fileInfo"></div>
+
+        <div class="options" id="optionsPanel">
+            <div class="option-group">
+                <label for="conversionMode">Modo de Conversão:</label>
+                <select id="conversionMode">
+                    <option value="grayscale">Escala de Cinza (Recomendado)</option>
+                    <option value="bw">Preto e Branco Puro</option>
+                    <option value="threshold">Limiar Customizado</option>
+                </select>
+            </div>
+
+            <div class="option-group" id="thresholdGroup" style="display: none;">
+                <label>Limiar: <span id="thresholdValue">128</span></label>
+                <input type="range" id="threshold" min="0" max="255" value="128">
+            </div>
+
+            <div class="option-group">
+                <label for="quality">Qualidade:</label>
+                <select id="quality">
+                    <option value="0.95">Alta</option>
+                    <option value="0.75" selected>Média</option>
+                    <option value="0.50">Baixa</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="btn-primary" id="convertBtn" disabled>🔄 Converter</button>
+            <button class="btn-secondary" id="resetBtn" style="display: none;">↺ Novo PDF</button>
+        </div>
+
+        <div id="statusMessage"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        // Configurar PDF.js worker
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const optionsPanel = document.getElementById('optionsPanel');
+        const conversionMode = document.getElementById('conversionMode');
+        const thresholdGroup = document.getElementById('thresholdGroup');
+        const thresholdSlider = document.getElementById('threshold');
+        const thresholdValue = document.getElementById('thresholdValue');
+        const quality = document.getElementById('quality');
+        const convertBtn = document.getElementById('convertBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const statusMessage = document.getElementById('statusMessage');
+
+        let pdfDoc = null;
+        let pdfData = null;
+        let fileName = '';
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'application/pdf') {
+                handleFile(files[0]);
+            } else {
+                showStatus('Por favor, selecione um arquivo PDF válido', 'error');
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        conversionMode.addEventListener('change', () => {
+            thresholdGroup.style.display = conversionMode.value === 'threshold' ? 'block' : 'none';
+        });
+
+        thresholdSlider.addEventListener('input', () => {
+            thresholdValue.textContent = thresholdSlider.value;
+        });
+
+        async function handleFile(file) {
+            try {
+                if (!file || file.type !== 'application/pdf') {
+                    showStatus('Formato inválido. Selecione um arquivo PDF.', 'error');
+                    return;
+                }
+
+                if (file.size > 50 * 1024 * 1024) {
+                    showStatus('Arquivo muito grande. Máximo 50MB.', 'error');
+                    return;
+                }
+
+                fileName = file.name;
+                showStatus('Carregando PDF...', 'info');
+                
+                const arrayBuffer = await file.arrayBuffer();
+                pdfData = new Uint8Array(arrayBuffer);
+                
+                if (typeof pdfjsLib === 'undefined') {
+                    showStatus('Erro: Biblioteca PDF não carregada', 'error');
+                    return;
+                }
+
+                pdfDoc = await pdfjsLib.getDocument({ data: pdfData }).promise;
+                
+                const firstPage = await pdfDoc.getPage(1);
+                const viewport = firstPage.getViewport({ scale: 1 });
+                const sizeKB = (file.size / 1024).toFixed(2);
+                
+                fileInfo.innerHTML = `
+                    <p><strong>📄 Arquivo:</strong> ${fileName}</p>
+                    <p><strong>📊 Páginas:</strong> ${pdfDoc.numPages}</p>
+                    <p><strong>📐 Dimensões:</strong> ${Math.round(viewport.width)} x ${Math.round(viewport.height)} px</p>
+                    <p><strong>💾 Tamanho:</strong> ${sizeKB} KB</p>
+                `;
+                fileInfo.classList.add('visible');
+                optionsPanel.classList.add('visible');
+                
+                showStatus(`✓ PDF carregado com sucesso!`, 'success');
+                convertBtn.disabled = false;
+                
+            } catch (error) {
+                console.error('Erro ao carregar PDF:', error);
+                showStatus('Erro ao carregar PDF. Tente outro arquivo.', 'error');
+            }
+        }
+
+        convertBtn.addEventListener('click', async () => {
+            if (!pdfDoc) {
+                showStatus('Nenhum PDF carregado', 'error');
+                return;
+            }
+
+            try {
+                convertBtn.disabled = true;
+                progressContainer.style.display = 'block';
+                showStatus('Convertendo páginas...', 'info');
+
+                if (typeof jspdf === 'undefined') {
+                    showStatus('Erro: Biblioteca jsPDF não carregada', 'error');
+                    convertBtn.disabled = false;
+                    return;
+                }
+
+                const { jsPDF } = jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'pt',
+                    format: 'a4'
+                });
+
+                let firstPage = true;
+                const mode = conversionMode.value;
+                const thresholdVal = parseInt(thresholdSlider.value);
+                const qualityVal = parseFloat(quality.value);
+
+                for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+                    const progress = Math.round((pageNum / pdfDoc.numPages) * 100);
+                    updateProgress(progress);
+
+                    const page = await pdfDoc.getPage(pageNum);
+                    const viewport = page.getViewport({ scale: 2.0 });
+
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    await page.render({
+                        canvasContext: context,
+                        viewport: viewport
+                    }).promise;
+
+                    // Aplicar conversão P&B
+                    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+                    const data = imageData.data;
+
+                    for (let i = 0; i < data.length; i += 4) {
+                        const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                        
+                        let finalValue;
+                        if (mode === 'bw') {
+                            finalValue = gray > 127 ? 255 : 0;
+                        } else if (mode === 'threshold') {
+                            finalValue = gray > thresholdVal ? 255 : 0;
+                        } else {
+                            finalValue = gray;
+                        }
+                        
+                        data[i] = data[i + 1] = data[i + 2] = finalValue;
+                    }
+
+                    context.putImageData(imageData, 0, 0);
+
+                    const imgData = canvas.toDataURL('image/jpeg', qualityVal);
+
+                    if (!firstPage) {
+                        pdf.addPage();
+                    }
+                    firstPage = false;
+
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+                    const imgRatio = canvas.width / canvas.height;
+                    const pageRatio = pdfWidth / pdfHeight;
+
+                    let finalWidth, finalHeight;
+                    if (imgRatio > pageRatio) {
+                        finalWidth = pdfWidth;
+                        finalHeight = pdfWidth / imgRatio;
+                    } else {
+                        finalHeight = pdfHeight;
+                        finalWidth = pdfHeight * imgRatio;
+                    }
+
+                    const x = (pdfWidth - finalWidth) / 2;
+                    const y = (pdfHeight - finalHeight) / 2;
+
+                    pdf.addImage(imgData, 'JPEG', x, y, finalWidth, finalHeight);
+                }
+
+                const newFileName = fileName.replace('.pdf', '_pb.pdf');
+                pdf.save(newFileName);
+
+                showStatus('✓ PDF convertido e baixado!', 'success');
+                resetBtn.style.display = 'inline-block';
+                updateProgress(100);
+
+            } catch (error) {
+                console.error('Erro na conversão:', error);
+                showStatus('Erro ao converter PDF: ' + error.message, 'error');
+                convertBtn.disabled = false;
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            location.reload();
+        });
+
+        function updateProgress(percent) {
+            progressFill.style.width = percent + '%';
+            progressFill.textContent = percent + '%';
+        }
+
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = 'status ' + type;
+        }
+    </script>
+</body>
+</html>
